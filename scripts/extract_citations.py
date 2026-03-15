@@ -15,7 +15,8 @@ class Citation(TypedDict):
 
 URL_RE = re.compile(r"https?://[^\s<>\"]+")
 DOI_RE = re.compile(r"\b(?:doi:\s*)?(10\.\d{4,9}/[-._;()/:A-Z0-9]+)\b", re.IGNORECASE)
-NUMBERED_REFERENCE_RE = re.compile(r"(?m)^\s*(?:\[\d+\]|\d+[.)])\s+(.+?)\s*$")
+NUMBERED_REFERENCE_RE = re.compile(r"^\s*(?:\[\d+\]|\d+[.)])\s+(.+?)\s*$")
+REFERENCE_SECTION_HEADING_RE = re.compile(r"^\s{0,3}(?:#+\s*)?(references|sources|bibliography)\s*:?\s*$", re.IGNORECASE)
 TRAILING_PUNCTUATION = ".,;:"
 
 
@@ -40,10 +41,25 @@ def _collect_matches(text: str) -> List[tuple[int, str, str]]:
         if value:
             matches.append((match.start(1), "doi", value))
 
-    for match in NUMBERED_REFERENCE_RE.finditer(text):
-        value = match.group(1).strip()
-        if value:
-            matches.append((match.start(1), "numbered_reference", value))
+    in_reference_section = False
+    offset = 0
+    for line in text.splitlines(keepends=True):
+        stripped_line = line.strip()
+        if REFERENCE_SECTION_HEADING_RE.match(stripped_line):
+            in_reference_section = True
+            offset += len(line)
+            continue
+        if in_reference_section:
+            match = NUMBERED_REFERENCE_RE.match(line)
+            if match:
+                value = match.group(1).strip()
+                if value:
+                    matches.append((offset + match.start(1), "numbered_reference", value))
+                offset += len(line)
+                continue
+            if stripped_line:
+                in_reference_section = False
+        offset += len(line)
 
     matches.sort(key=lambda item: item[0])
     return matches

@@ -2,10 +2,16 @@
 
 import base64
 from pathlib import Path
+import sys
 import unittest
 from unittest.mock import MagicMock, patch
 
-from factcheck_web.scripts import fetch_material
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts import fetch_material
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -62,7 +68,7 @@ class FetchMaterialTests(unittest.TestCase):
         expected = (FIXTURES / "sample.docx").read_bytes()
         self.assertEqual(raw_bytes, expected)
 
-    @patch("factcheck_web.scripts.fetch_material.urllib.request.urlopen")
+    @patch("scripts.fetch_material.urllib.request.urlopen")
     def test_url_html_classification(self, mock_urlopen):
         html_text = "<html><body>Remote HTML</body></html>"
         mock_response = MagicMock()
@@ -76,7 +82,7 @@ class FetchMaterialTests(unittest.TestCase):
         self.assertEqual(payload["mime_guess"], "text/html")
         self.assertEqual(payload["raw_text"], html_text)
 
-    @patch("factcheck_web.scripts.fetch_material.urllib.request.urlopen")
+    @patch("scripts.fetch_material.urllib.request.urlopen")
     def test_url_pdf_classification(self, mock_urlopen):
         pdf_bytes = b"%PDF-1.4 remote"
         mock_response = MagicMock()
@@ -92,7 +98,7 @@ class FetchMaterialTests(unittest.TestCase):
         _, kwargs = mock_urlopen.call_args
         self.assertEqual(kwargs["timeout"], fetch_material.DEFAULT_TIMEOUT_SECONDS)
 
-    @patch("factcheck_web.scripts.fetch_material.urllib.request.urlopen")
+    @patch("scripts.fetch_material.urllib.request.urlopen")
     def test_url_pdf_classification_uses_content_type_without_suffix(self, mock_urlopen):
         pdf_bytes = b"%PDF-1.4 no suffix"
         mock_response = MagicMock()
@@ -106,7 +112,7 @@ class FetchMaterialTests(unittest.TestCase):
         self.assertEqual(payload["mime_guess"], "application/pdf")
         self.assertEqual(payload["raw_bytes_base64"], base64.b64encode(pdf_bytes).decode("ascii"))
 
-    @patch("factcheck_web.scripts.fetch_material.urllib.request.urlopen")
+    @patch("scripts.fetch_material.urllib.request.urlopen")
     def test_url_html_content_type_overrides_pdf_suffix(self, mock_urlopen):
         html_text = "<html><body>Login required</body></html>"
         mock_response = MagicMock()
@@ -120,7 +126,7 @@ class FetchMaterialTests(unittest.TestCase):
         self.assertEqual(payload["mime_guess"], "text/html")
         self.assertEqual(payload["raw_text"], html_text)
 
-    @patch("factcheck_web.scripts.fetch_material.urllib.request.urlopen")
+    @patch("scripts.fetch_material.urllib.request.urlopen")
     def test_url_pdf_suffix_falls_back_when_content_type_is_generic(self, mock_urlopen):
         pdf_bytes = b"%PDF-1.4 generic content type"
         mock_response = MagicMock()
@@ -134,7 +140,7 @@ class FetchMaterialTests(unittest.TestCase):
         self.assertEqual(payload["mime_guess"], "application/octet-stream")
         self.assertEqual(payload["raw_bytes_base64"], base64.b64encode(pdf_bytes).decode("ascii"))
 
-    @patch("factcheck_web.scripts.fetch_material.urllib.request.urlopen")
+    @patch("scripts.fetch_material.urllib.request.urlopen")
     def test_url_generic_binary_without_suffix_stays_binary(self, mock_urlopen):
         binary_bytes = b"%PDF-1.4 maybe pdf, maybe generic binary"
         mock_response = MagicMock()

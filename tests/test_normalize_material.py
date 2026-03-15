@@ -1,8 +1,14 @@
 import base64
 from pathlib import Path
+import sys
 import unittest
 
-from factcheck_web.scripts import normalize_material
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts import normalize_material
 
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
@@ -132,6 +138,7 @@ class NormalizeMaterialTests(unittest.TestCase):
 
         self.assertEqual(normalized["body_text"], "")
         self.assertIsNotNone(normalized["normalization_error"])
+        self.assertIsNone(normalized["document_type_guess"])
 
     def test_invalid_docx_sets_normalization_error(self):
         payload = self._base_payload(
@@ -145,6 +152,7 @@ class NormalizeMaterialTests(unittest.TestCase):
 
         self.assertEqual(normalized["body_text"], "")
         self.assertIsNotNone(normalized["normalization_error"])
+        self.assertIsNone(normalized["document_type_guess"])
 
     def test_invalid_raw_bytes_base64_sets_normalization_error(self):
         payload = {
@@ -158,6 +166,7 @@ class NormalizeMaterialTests(unittest.TestCase):
 
         self.assertEqual(normalized["body_text"], "")
         self.assertEqual(normalized["normalization_error"], "raw_bytes_base64_decode_failed")
+        self.assertIsNone(normalized["document_type_guess"])
 
     def test_permissive_base64_edge_cases_are_rejected(self):
         for invalid_base64 in ("____", "AA A="):

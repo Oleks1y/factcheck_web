@@ -1,6 +1,13 @@
+from pathlib import Path
+import sys
 import unittest
 
-from factcheck_web.scripts import extract_citations
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from scripts import extract_citations
 
 
 class ExtractCitationsTests(unittest.TestCase):
@@ -69,6 +76,17 @@ class ExtractCitationsTests(unittest.TestCase):
                 {"kind": "numbered_reference", "value": "OECD. Climate Outlook 2025."},
             ],
         )
+
+    def test_numbered_lists_outside_reference_sections_are_not_treated_as_citations(self):
+        text = (
+            "How to prepare the sample:\n"
+            "1. Wash hands thoroughly.\n"
+            "2. Label the container.\n"
+        )
+
+        citations = extract_citations.extract_citations(text)
+
+        self.assertEqual(citations, [])
 
 
 if __name__ == "__main__":

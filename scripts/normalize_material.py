@@ -275,11 +275,12 @@ def normalize_material(payload: Dict[str, Any]) -> Dict[str, Any]:
     else:
         normalized["body_text"] = _text_body(payload)
 
-    normalized["document_type_guess"] = _guess_document_type(
-        source_kind=source_kind,
-        title=normalized["title"],
-        body_text=normalized["body_text"],
-        headings=normalized["headings"],
-    )
+    if normalized["normalization_error"] is None:
+        normalized["document_type_guess"] = _guess_document_type(
+            source_kind=source_kind,
+            title=normalized["title"],
+            body_text=normalized["body_text"],
+            headings=normalized["headings"],
+        )
 
     return normalized
