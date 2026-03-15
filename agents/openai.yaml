@@ -1,0 +1,7 @@
+interface:
+  display_name: "factcheck_web"
+  short_description: "Scaffold for ingesting and preparing article/report fact-checks"
+  default_prompt: "Use $factcheck_web to ingest a web URL or local document, normalize it, classify it as an article or report, and prepare source-backed verification notes."
+
+policy:
+  allow_implicit_invocation: false
